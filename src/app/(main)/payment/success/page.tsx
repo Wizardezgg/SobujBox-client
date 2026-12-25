@@ -3,78 +3,94 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, PackageCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { formatBDT } from "@/lib/format";
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
-  const tranId = searchParams.get("tranId") ?? "KH-20261224-DEMO";
+  const tranId = searchParams.get("tranId") ?? "SBX-20261225-DEMO";
   const batch = searchParams.get("batch") ?? "Rajshahi Himsagar Mango, Early Orchard Pick";
   const kg = Number(searchParams.get("kg")) || 10;
   const amount = Number(searchParams.get("amount")) || 1320;
   const isRefundPending = searchParams.get("status") === "refund_pending";
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-16 sm:px-6">
-      <div className="rounded-3xl border border-border bg-surface p-8 text-center shadow-sm">
-        <div
-          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${
-            isRefundPending
-              ? "bg-orange-500/12 text-orange-600 dark:text-orange-400"
-              : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
-          }`}
-        >
-          {isRefundPending ? (
-            <AlertTriangle className="h-8 w-8" />
-          ) : (
-            <CheckCircle2 className="h-8 w-8" />
-          )}
+    <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-surface-muted/70 px-4 py-16">
+      <article className="w-full max-w-lg space-y-6 rounded-3xl border border-border bg-surface p-8 shadow-[0_14px_36px_rgba(15,23,42,0.08)]">
+        <div className="flex items-center justify-between">
+          <div
+            className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+              isRefundPending
+                ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
+                : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+            }`}
+          >
+            {isRefundPending ? (
+              <AlertTriangle className="h-6 w-6" />
+            ) : (
+              <CheckCircle2 className="h-6 w-6" />
+            )}
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              isRefundPending
+                ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
+                : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+            }`}
+          >
+            {isRefundPending ? "refund_pending" : "confirmed · paid"}
+          </span>
         </div>
 
-        <h1 className="mt-5 text-2xl font-bold text-foreground sm:text-3xl">
-          {isRefundPending ? "Batch Sold Out — Refund Pending" : "Pre-order Confirmed!"}
-        </h1>
-        <p className="mt-2 text-sm text-muted">
-          {isRefundPending
-            ? "Your payment was valid, but another buyer reserved the remaining kilograms just before validation. Your order is marked Refund Pending and our team will refund it."
-            : "Thank you! Your SSLCommerz payment has been verified and your kilograms are reserved."}
-        </p>
-
-        <div className="mt-6 space-y-2.5 rounded-2xl border border-border bg-surface-muted/50 p-4 text-left text-sm">
-          <div className="flex justify-between gap-2">
-            <span className="text-muted">Transaction ID</span>
-            <span className="font-mono text-xs font-semibold text-foreground">{tranId}</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-muted">Batch</span>
-            <span className="truncate font-medium text-foreground">{batch}</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-muted">Quantity</span>
-            <span className="font-medium text-foreground">{kg} kg</span>
-          </div>
-          <div className="flex justify-between gap-2 border-t border-border pt-2.5 font-bold">
-            <span className="text-foreground">Amount Paid</span>
-            <span className="text-primary">{formatBDT(amount)}</span>
-          </div>
+        <div className="space-y-1.5">
+          <h1 className="font-display text-2xl font-extrabold text-foreground">
+            {isRefundPending ? "Batch Sold Out — Refund Pending" : "Pre-order Confirmed!"}
+          </h1>
+          <p className="text-sm leading-relaxed text-muted">
+            {isRefundPending
+              ? "The final kilograms were claimed just before your SSLCommerz callback completed. Your payment is recorded and marked Refund Pending for refund processing."
+              : "Your orchard share is reserved and queued for dispatch."}
+          </p>
         </div>
 
-        <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
+        <dl className="space-y-2.5 rounded-2xl bg-surface-muted p-4 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Transaction ID</dt>
+            <dd className="font-mono text-xs font-semibold tabular-nums text-foreground">
+              {tranId}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Batch</dt>
+            <dd className="truncate font-semibold text-foreground">{batch}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Quantity</dt>
+            <dd className="font-semibold tabular-nums text-foreground">{kg} kg</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5">
+            <dt className="font-semibold text-foreground">Amount Paid</dt>
+            <dd className="font-display text-xl font-extrabold tabular-nums text-orange-600 dark:text-orange-400">
+              {formatBDT(amount)}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="flex flex-wrap gap-3">
           <Link
             href="/dashboard/user/orders"
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+            className="flex-1 rounded-full bg-[#0f172a] px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-slate-800"
           >
-            <PackageCheck className="h-4 w-4" />
             My Orders
           </Link>
           <Link
             href="/batches"
-            className="inline-flex flex-1 items-center justify-center rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-medium text-foreground hover:bg-surface-muted"
+            className="flex-1 rounded-full border border-border px-5 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
           >
             Browse More
           </Link>
         </div>
-      </div>
+      </article>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Wallet } from "lucide-react";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { MOCK_PAYMENTS } from "@/lib/mock-data";
 import { formatBDT, formatDate } from "@/lib/format";
@@ -20,48 +19,47 @@ export default function AdminTransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+          Transactions
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          Monitor all SSLCommerz payment attempts across buyers and cooperatives.
+        </p>
+      </div>
+
+      {/* Highlighted Deep Slate Navy Revenue Banner */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#0f172a] p-6 text-white sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Transactions</h1>
-          <p className="mt-1 text-sm text-muted">
-            Monitor all SSLCommerz payment attempts across buyers and cooperatives.
+          <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
+            Total Valid Revenue
+          </p>
+          <p className="mt-1 font-display text-3xl font-extrabold tabular-nums text-white">
+            {formatBDT(validRevenue)}
           </p>
         </div>
-
-        <div className="flex items-center gap-3 rounded-2xl border border-primary/25 bg-primary/10 px-5 py-3">
-          <Wallet className="h-5 w-5 text-primary" />
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Total Valid Revenue
-            </p>
-            <p className="font-display text-xl font-bold text-primary">
-              {formatBDT(validRevenue)}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {["all", "VALID", "FAILED", "CANCELLED"].map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatusFilter(s)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                statusFilter === s
+                  ? "bg-sky-500 text-[#0f172a]"
+                  : "bg-slate-800 text-white hover:bg-slate-700"
+              }`}
+            >
+              {s === "all" ? "All" : s}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {["all", "VALID", "FAILED", "CANCELLED"].map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setStatusFilter(s)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium ${
-              statusFilter === s
-                ? "bg-primary text-primary-foreground"
-                : "border border-border bg-surface text-muted hover:text-foreground"
-            }`}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_10px_28px_rgba(15,23,42,0.05)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface-muted/50 text-xs uppercase tracking-wider text-muted">
+            <thead className="border-b border-border bg-surface-muted/60 text-xs uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-5 py-3">Transaction ID</th>
                 <th className="px-5 py-3">Buyer</th>
@@ -83,7 +81,7 @@ export default function AdminTransactionsPage() {
                   <td className="px-5 py-3.5 text-muted">{p.operatorEmail}</td>
                   <td className="px-5 py-3.5 text-foreground">{p.cropName}</td>
                   <td className="px-5 py-3.5 text-muted">{p.cardType ?? "—"}</td>
-                  <td className="px-5 py-3.5 font-semibold text-foreground">
+                  <td className="px-5 py-3.5 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
                     {formatBDT(p.amount)}
                   </td>
                   <td className="px-5 py-3.5">

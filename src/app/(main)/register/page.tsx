@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Sprout, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { toast } from "sonner";
+import { Logo } from "@/components/common/Logo";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 import { ROLE_DASHBOARD_PATH } from "@/lib/constants";
@@ -73,70 +74,89 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center px-4 py-12 sm:px-6 lg:px-8">
-      <div className="grid w-full overflow-hidden rounded-3xl border border-border bg-surface shadow-sm lg:grid-cols-12">
-        <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:col-span-5 lg:flex">
-          <div>
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-              <Sprout className="h-6 w-6" />
-            </span>
-            <h2 className="mt-6 text-3xl font-bold leading-tight">
-              Join Bangladesh&apos;s direct harvest network
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed opacity-85">
-              Buyers reserve fresh seasonal lots before picking. Farmer cooperatives get verified
-              and sell straight to households at fair rates.
+    <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-surface-muted/70 px-4 py-12 sm:px-6 md:p-10">
+      <main className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_20px_50px_rgba(15,23,42,0.12)] lg:grid-cols-12">
+        {/* Left Panel */}
+        <section className="flex flex-col justify-between gap-10 bg-[#0f172a] p-8 text-white md:p-10 lg:col-span-5">
+          <div className="space-y-8">
+            <Logo inverted />
+
+            <div className="space-y-3">
+              <h1 className="font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl">
+                Join Bangladesh&apos;s direct harvest network
+              </h1>
+              <p className="text-sm leading-relaxed text-slate-300">
+                Pre-order single-origin harvests directly from verified district cooperatives or
+                list your orchard&apos;s seasonal batches.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 rounded-2xl border border-sky-400/30 bg-sky-500/15 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
+              Operator Verification
+            </p>
+            <p className="text-xs leading-relaxed text-white/90">
+              Operator accounts start unverified until admin approval of cooperative credentials.
             </p>
           </div>
-          <p className="text-xs opacity-75">
-            Operator accounts start unverified until reviewed by an Admin.
-          </p>
-        </div>
+        </section>
 
-        <div className="p-6 sm:p-10 lg:col-span-7">
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Create an account</h1>
-          <p className="mt-1.5 text-sm text-muted">
-            Already registered?{" "}
-            <Link href="/login" className="font-semibold text-primary hover:underline">
-              Sign in
-            </Link>
-          </p>
+        {/* Right Panel */}
+        <section className="space-y-6 bg-surface p-8 md:p-10 lg:col-span-7">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+              Create an account
+            </h2>
+            <p className="text-xs text-muted">
+              Already registered?{" "}
+              <Link
+                href="/login"
+                className="font-semibold text-sky-700 hover:underline dark:text-sky-400"
+              >
+                Sign in
+              </Link>
+            </p>
+          </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            {/* Account Type Toggle */}
-            <div>
-              <label className="text-sm font-medium text-foreground">Account Type</label>
-              <div className="mt-1.5 grid grid-cols-2 gap-3">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold text-foreground">Account Type</span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setRole("user")}
-                  className={`rounded-xl border p-3 text-left text-sm transition-colors ${
+                  className={`rounded-2xl border p-3.5 text-left transition-colors ${
                     role === "user"
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-background text-foreground hover:bg-surface-muted"
+                      ? "border-2 border-sky-500 bg-sky-500/10"
+                      : "border-border bg-surface hover:border-sky-500/60"
                   }`}
                 >
-                  <p className="font-semibold">User (Buyer)</p>
-                  <p className="mt-0.5 text-xs opacity-80">Pre-order fresh harvests</p>
+                  <p className={`text-sm font-semibold ${role === "user" ? "text-sky-700 dark:text-sky-300" : "text-foreground"}`}>
+                    User (Buyer)
+                  </p>
+                  <p className="text-xs text-muted">Pre-order &amp; track boxes</p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setRole("operator")}
-                  className={`rounded-xl border p-3 text-left text-sm transition-colors ${
+                  className={`rounded-2xl border p-3.5 text-left transition-colors ${
                     role === "operator"
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-background text-foreground hover:bg-surface-muted"
+                      ? "border-2 border-sky-500 bg-sky-500/10"
+                      : "border-border bg-surface hover:border-sky-500/60"
                   }`}
                 >
-                  <p className="font-semibold">Operator</p>
-                  <p className="mt-0.5 text-xs opacity-80">Farmer group / seller</p>
+                  <p className={`text-sm font-semibold ${role === "operator" ? "text-sky-700 dark:text-sky-300" : "text-foreground"}`}>
+                    Operator (Farmer group)
+                  </p>
+                  <p className="text-xs text-muted">Publish &amp; dispatch lots</p>
                 </button>
               </div>
             </div>
 
             {role === "operator" && (
-              <div>
-                <label className="text-sm font-medium text-foreground">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-foreground">
                   Farm / Cooperative Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -144,51 +164,51 @@ export default function RegisterPage() {
                   value={farmName}
                   onChange={(e) => setFarmName(e.target.value)}
                   placeholder="e.g. Barind Mango Growers"
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="text-sm font-medium text-foreground">Full Name</label>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-foreground">Full Name</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your full name"
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
-              <div>
-                <label className="text-sm font-medium text-foreground">Phone</label>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-foreground">Phone</label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="017XX-XXXXXX"
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                  placeholder="+880 17XX-XXXXXX"
+                  className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="text-sm font-medium text-foreground">Email Address</label>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-foreground">Email</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
-              <div>
-                <label className="text-sm font-medium text-foreground">District</label>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-foreground">District</label>
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
                 >
                   {BANGLADESH_DISTRICTS.map((d) => (
                     <option key={d} value={d}>
@@ -199,25 +219,27 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div>
-              <label className="text-sm font-medium text-foreground">Password</label>
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-foreground">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="mt-1.5 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {[
-                  { ok: rules.length, label: "6+ characters" },
-                  { ok: rules.upper, label: "One uppercase letter" },
-                  { ok: rules.lower, label: "One lowercase letter" },
+                  { ok: rules.length, label: "6+ chars" },
+                  { ok: rules.upper, label: "One uppercase" },
+                  { ok: rules.lower, label: "One lowercase" },
                 ].map((r) => (
                   <span
                     key={r.label}
-                    className={`inline-flex items-center gap-1 ${
-                      r.ok ? "text-emerald-600 dark:text-emerald-400" : "text-muted"
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      r.ok
+                        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                        : "bg-surface-muted text-muted"
                     }`}
                   >
                     {r.ok ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
@@ -228,7 +250,7 @@ export default function RegisterPage() {
             </div>
 
             {error && (
-              <p className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+              <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
                 {error}
               </p>
             )}
@@ -236,13 +258,13 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+              className="w-full rounded-full bg-orange-500 py-3.5 text-sm font-bold text-white transition-colors hover:bg-orange-400 disabled:opacity-60"
             >
               {loading ? "Creating account..." : "Create Account"}
             </button>
           </form>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }
