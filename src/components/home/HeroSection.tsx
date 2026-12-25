@@ -24,12 +24,7 @@ export function HeroSection() {
           transition={{ duration: 0.5 }}
           className="lg:col-span-6"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-            <span className="h-2 w-2 rounded-full bg-orange-500" />
-            Live Seasonal Harvest Drops
-          </span>
-
-          <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
+          <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
             Straight from <span className="text-sky-500">64 districts</span> to your table.
           </h1>
 
@@ -88,8 +83,8 @@ export function HeroSection() {
             <div className="col-span-5 flex flex-col gap-4">
               <div className="flex-1 overflow-hidden rounded-3xl bg-surface-muted shadow-md">
                 <img
-                  src="https://images.unsplash.com/photo-1591638232853-89f87c65be34?w=600&q=85"
-                  alt="Fresh Dinajpur lychees"
+                  src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=600&q=85"
+                  alt="Fresh seasonal harvest fruit"
                   className="h-full w-full object-cover"
                 />
               </div>

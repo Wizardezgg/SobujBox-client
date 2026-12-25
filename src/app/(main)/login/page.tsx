@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Sprout } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { Logo } from "@/components/common/Logo";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ROLE_DASHBOARD_PATH } from "@/lib/constants";
 
@@ -57,74 +58,86 @@ function LoginForm() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center px-4 py-12 sm:px-6 lg:px-8">
-      <div className="grid w-full overflow-hidden rounded-3xl border border-border bg-surface shadow-sm lg:grid-cols-12">
-        <div className="relative hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:col-span-5 lg:flex">
-          <div>
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-              <Sprout className="h-6 w-6" />
-            </span>
-            <h2 className="mt-6 text-3xl font-bold leading-tight">
-              Welcome back to SobujBox
+    <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-surface-muted/70 px-4 py-12 sm:px-6 md:p-10">
+      <main className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_20px_50px_rgba(15,23,42,0.12)] lg:grid-cols-12">
+        {/* Left Panel (Deep Slate Navy) */}
+        <section className="flex flex-col justify-between gap-10 bg-[#0f172a] p-8 text-white md:p-10 lg:col-span-5">
+          <div className="space-y-8">
+            <Logo inverted />
+
+            <div className="space-y-3">
+              <h1 className="font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl">
+                Welcome back to SobujBox
+              </h1>
+              <p className="text-sm leading-relaxed text-slate-300">
+                Manage your seasonal harvest pre-orders, track cold-chain dispatch, or coordinate
+                cooperative lots.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 rounded-2xl border border-sky-400/30 bg-sky-500/15 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
+              64-District Cold Chain
+            </p>
+            <p className="text-xs leading-relaxed text-white/90">
+              Every pre-order is protected by SSLCommerz escrow and verified at orchard dispatch.
+            </p>
+          </div>
+        </section>
+
+        {/* Right Panel (Pure White) */}
+        <section className="space-y-6 bg-surface p-8 md:p-12 lg:col-span-7">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+              Sign in
             </h2>
-            <p className="mt-3 text-sm leading-relaxed opacity-85">
-              Track your harvest pre-orders, manage cooperative batches, or verify new farmer
-              groups across Bangladesh.
+            <p className="text-xs text-muted">
+              New here?{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-sky-700 hover:underline dark:text-sky-400"
+              >
+                Create one
+              </Link>
             </p>
           </div>
-          <div className="rounded-2xl bg-white/10 p-4 text-xs leading-relaxed">
-            <p className="font-semibold text-amber-300">Preview Mode Note</p>
-            <p className="mt-1 opacity-90">
-              Use the quick role buttons on the right to preview all three dashboards while the
-              Express + BetterAuth backend is being wired.
-            </p>
-          </div>
-        </div>
 
-        <div className="p-6 sm:p-10 lg:col-span-7">
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Sign in</h1>
-          <p className="mt-1.5 text-sm text-muted">
-            Don&apos;t have an account?{" "}
-            <Link href="/register" className="font-semibold text-primary hover:underline">
-              Create one
-            </Link>
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label className="text-sm font-medium text-foreground">Email Address</label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-foreground">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="mt-1.5 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-foreground placeholder:text-muted focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
               />
             </div>
 
-            <div>
-              <label className="text-sm font-medium text-foreground">Password</label>
-              <div className="relative mt-1.5">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-foreground">Password</label>
+              <div className="relative">
                 <input
                   type={showPass ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 pr-10 text-sm text-foreground focus:border-primary focus:outline-none"
+                  placeholder="Enter your password"
+                  className="w-full rounded-xl border border-border bg-surface-muted py-3 pl-4 pr-11 text-sm text-foreground placeholder:text-muted focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
                   aria-label="Toggle password visibility"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+                  className="absolute inset-y-0 right-3.5 flex items-center text-muted hover:text-foreground"
                 >
-                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPass ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
             </div>
 
             {error && (
-              <p className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+              <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
                 {error}
               </p>
             )}
@@ -132,24 +145,24 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+              className="w-full rounded-full bg-orange-500 py-3.5 text-sm font-bold text-white transition-colors hover:bg-orange-400 disabled:opacity-60"
             >
               {loading ? "Signing in..." : "Login"}
             </button>
           </form>
 
-          <div className="my-5 flex items-center gap-3 text-xs text-muted">
+          <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-border" />
-            <span>or</span>
+            <span className="text-xs text-muted">or</span>
             <div className="h-px flex-1 bg-border" />
           </div>
 
           <button
             type="button"
             onClick={() => quickLogin("user")}
-            className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+            className="flex w-full items-center justify-center gap-2.5 rounded-full border border-border bg-surface py-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="#4285F4"
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -170,43 +183,43 @@ function LoginForm() {
             Continue with Google
           </button>
 
-          <div className="mt-6 rounded-xl border border-border bg-surface-muted/50 p-4">
+          <div className="space-y-3 rounded-2xl bg-surface-muted p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               Quick Preview Accounts
             </p>
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => quickLogin("user")}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:border-primary"
+                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
               >
-                Buyer Dashboard
+                Buyer
               </button>
               <button
                 type="button"
                 onClick={() => quickLogin("operator", true)}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:border-primary"
+                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
               >
-                Operator (Verified)
+                Operator Verified
               </button>
               <button
                 type="button"
                 onClick={() => quickLogin("operator", false)}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:border-primary"
+                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
               >
-                Operator (Unverified)
+                Operator Unverified
               </button>
               <button
                 type="button"
                 onClick={() => quickLogin("admin")}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:border-primary"
+                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
               >
-                Admin Dashboard
+                Admin
               </button>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

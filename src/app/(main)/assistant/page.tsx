@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bot, Loader2, Send, Sparkles, User as UserIcon } from "lucide-react";
+import { Bot, Loader2, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { MOCK_BATCHES } from "@/lib/mock-data";
 import { formatBDT } from "@/lib/format";
@@ -18,8 +18,8 @@ interface ChatMessage {
 const PROMPTS = [
   "I need 10 kg of mango under ৳150/kg",
   "Suggest aromatic rice available now",
-  "What honey or spices are open for pre-order?",
-  "Best upcoming harvests in Dinajpur",
+  "What honey or spices are open?",
+  "Best harvests in Dinajpur",
 ];
 
 export default function AssistantPage() {
@@ -27,7 +27,7 @@ export default function AssistantPage() {
     {
       id: "welcome",
       role: "assistant",
-      text: "Hello! I am the SobujBox Harvest Assistant (previewing live Gemini integration). Ask me about seasonal crops, districts, pricing, or tell me what produce you want to pre-order.",
+      text: "Hello! I am the SobujBox Harvest Assistant. Ask me about seasonal crops, districts, pricing, or tell me what produce you want to pre-order.",
     },
   ]);
   const [input, setInput] = React.useState("");
@@ -59,7 +59,7 @@ export default function AssistantPage() {
             (q.includes("honey") && b.cropName.toLowerCase().includes("honey")) ||
             (q.includes("spice") && b.category === "Spice") ||
             (q.includes("fish") && b.category === "Fish"))
-      ).slice(0, 3);
+      ).slice(0, 2);
 
       const fallback = MOCK_BATCHES.filter((b) => b.status === "open" && b.availableKg > 0).slice(
         0,
@@ -74,142 +74,143 @@ export default function AssistantPage() {
           role: "assistant",
           text:
             matched.length > 0
-              ? `I found ${matched.length} open harvest ${matched.length === 1 ? "batch" : "batches"} matching your request:`
+              ? `I found ${matched.length} verified open ${matched.length === 1 ? "batch" : "batches"} matching your request:`
               : "Here are popular open harvest batches currently accepting pre-orders on SobujBox:",
           batches: picks,
         },
       ]);
       setThinking(false);
       toast.info("Preview reply shown — connect Express + Gemini API to enable live AI.");
-    }, 650);
+    }, 600);
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-          <Sparkles className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            AI Harvest Assistant
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Powered by Google Gemini on the server using live open harvest batches from MongoDB.
-          </p>
-        </div>
-      </div>
+    <div className="min-h-[calc(100vh-5rem)] bg-surface-muted/70">
+      <div className="mx-auto max-w-4xl space-y-7 px-4 pb-20 pt-12 sm:px-6">
+        {/* Header */}
+        <header className="flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-500/12 text-sky-700 dark:text-sky-300">
+            <Sparkles className="h-7 w-7" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">
+              AI Harvest Assistant
+            </h1>
+            <p className="text-sm text-muted sm:text-base">
+              Powered by Google Gemini using live open harvest batches.
+            </p>
+          </div>
+        </header>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {PROMPTS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => sendMessage(p)}
-            className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
-          >
-            {p}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-6 overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-        <div className="max-h-[520px] space-y-5 overflow-y-auto p-5 sm:p-6">
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}
+        {/* Quick Prompt Chips */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {PROMPTS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => sendMessage(p)}
+              className="rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground shadow-sm transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400"
             >
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                  msg.role === "assistant"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-accent text-white"
-                }`}
-              >
-                {msg.role === "assistant" ? (
-                  <Bot className="h-4 w-4" />
-                ) : (
-                  <UserIcon className="h-4 w-4" />
-                )}
-              </span>
+              {p}
+            </button>
+          ))}
+        </div>
 
+        {/* Rounded-3xl White Chat Card */}
+        <section
+          aria-label="AI conversation"
+          className="flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_12px_32px_rgba(15,23,42,0.06)] dark:shadow-none"
+        >
+          <div className="max-h-[540px] space-y-6 overflow-y-auto p-6 md:p-8">
+            {messages.map((msg) => (
               <div
-                className={`max-w-[85%] space-y-3 ${
-                  msg.role === "user" ? "text-right" : "text-left"
+                key={msg.id}
+                className={`flex gap-3 ${
+                  msg.role === "user" ? "items-end justify-end" : "items-start"
                 }`}
               >
-                <div
-                  className={`inline-block rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                    msg.role === "assistant"
-                      ? "bg-surface-muted text-foreground"
-                      : "bg-primary text-primary-foreground"
-                  }`}
-                >
-                  {msg.text}
-                </div>
+                {msg.role === "assistant" && (
+                  <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/12 text-sky-700 dark:text-sky-300">
+                    <Bot className="h-5 w-5" />
+                  </div>
+                )}
 
-                {msg.batches && msg.batches.length > 0 && (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {msg.batches.map((b) => (
-                      <Link
-                        key={b._id}
-                        href={`/batches/${b._id}`}
-                        className="flex items-center gap-3 rounded-xl border border-border bg-background p-2.5 text-left transition-colors hover:border-primary"
-                      >
-                        <img
-                          src={b.image}
-                          alt={b.title}
-                          className="h-14 w-14 shrink-0 rounded-lg object-cover"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-foreground">
-                            {b.title}
-                          </p>
-                          <p className="text-[11px] text-muted">{b.district}</p>
-                          <p className="mt-0.5 text-xs font-bold text-primary">
-                            {formatBDT(b.pricePerKg)}/kg · {b.availableKg} kg left
-                          </p>
-                        </div>
-                      </Link>
-                    ))}
+                {msg.role === "user" ? (
+                  <>
+                    <div className="max-w-md rounded-2xl rounded-br-sm bg-[#0f172a] px-5 py-3.5 text-sm leading-relaxed text-white">
+                      {msg.text}
+                    </div>
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">
+                      You
+                    </div>
+                  </>
+                ) : (
+                  <div className="max-w-2xl flex-1 space-y-4 rounded-2xl rounded-tl-sm bg-surface-muted p-5">
+                    <p className="text-sm leading-relaxed text-foreground">{msg.text}</p>
+
+                    {msg.batches && msg.batches.length > 0 && (
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        {msg.batches.map((b) => (
+                          <Link
+                            key={b._id}
+                            href={`/batches/${b._id}`}
+                            className="group flex items-center gap-3 rounded-2xl border border-border bg-surface p-3 transition-colors hover:border-sky-500"
+                          >
+                            <img
+                              src={b.image}
+                              alt={b.title}
+                              className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                            />
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="truncate text-sm font-bold text-foreground group-hover:text-sky-600 dark:group-hover:text-sky-400">
+                                {b.title}
+                              </p>
+                              <p className="text-xs text-muted">{b.district}</p>
+                              <p className="text-xs font-semibold tabular-nums text-orange-600 dark:text-orange-400">
+                                {formatBDT(b.pricePerKg)}/kg · {b.availableKg} kg left
+                              </p>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            </div>
-          ))}
+            ))}
 
-          {thinking && (
-            <div className="flex items-center gap-2 text-xs text-muted">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              Checking open harvests...
-            </div>
-          )}
-        </div>
+            {thinking && (
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                Checking open harvests...
+              </div>
+            )}
+          </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage(input);
-          }}
-          className="flex items-center gap-2 border-t border-border bg-background p-3"
-        >
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about mangoes, honey, rice, districts..."
-            className="flex-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!input.trim() || thinking}
-            aria-label="Send message"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage(input);
+            }}
+            className="flex items-center gap-3 border-t border-border bg-surface px-5 py-4"
           >
-            <Send className="h-4 w-4" />
-          </button>
-        </form>
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask about seasonal harvests, districts, or ৳ budgets..."
+              className="flex-1 rounded-full border-0 bg-surface-muted px-5 py-3 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || thinking}
+              aria-label="Send message"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white transition-colors hover:bg-orange-400 disabled:opacity-50"
+            >
+              <Send className="h-5 w-5" />
+            </button>
+          </form>
+        </section>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { BatchCard } from "@/components/batch/BatchCard";
 import { EmptyState } from "@/components/common/EmptyState";
 import { CROP_CATEGORIES } from "@/lib/constants";
@@ -76,108 +76,110 @@ function BatchesCatalog() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
   const hasFilters = Boolean(search || category || district || sort !== "newest");
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-          Verified Marketplace
-        </p>
-        <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Open Harvest Batches
-        </h1>
-        <p className="mt-2 text-sm text-muted sm:text-base">
-          Search, filter by crop category or district, and compare upcoming harvest dates.
-        </p>
-      </div>
-
-      {/* Filter Toolbar (URL-synced for server-side Challenge 1 & 3) */}
-      <div className="mt-8 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-12">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              updateParams({ search: searchInput.trim() || null });
-            }}
-            className="relative lg:col-span-4"
-          >
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search batch title or crop..."
-              className="w-full rounded-lg border border-border bg-background py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
-            />
-          </form>
-
-          <select
-            value={category}
-            onChange={(e) => updateParams({ category: e.target.value || null })}
-            aria-label="Filter by category"
-            className="rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none lg:col-span-3"
-          >
-            <option value="">All Categories</option>
-            {CROP_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={district}
-            onChange={(e) => updateParams({ district: e.target.value || null })}
-            aria-label="Filter by district"
-            className="rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none lg:col-span-2"
-          >
-            <option value="">All Districts</option>
-            {BANGLADESH_DISTRICTS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={sort}
-            onChange={(e) => updateParams({ sort: e.target.value })}
-            aria-label="Sort batches"
-            className="rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none lg:col-span-3"
-          >
-            <option value="newest">Newest Listed</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="harvest-asc">Harvest Date: Soonest</option>
-          </select>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          <span>
-            Showing <strong className="text-foreground">{filtered.length}</strong> open{" "}
-            {filtered.length === 1 ? "batch" : "batches"}
+    <div className="min-h-[calc(100vh-5rem)] bg-surface-muted/70">
+      <div className="mx-auto max-w-7xl space-y-10 px-4 pb-20 pt-12 sm:px-6 lg:px-8">
+        {/* Catalog Header */}
+        <header className="max-w-2xl space-y-3">
+          <span className="inline-flex items-center rounded-full bg-sky-500/12 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+            Verified Marketplace
           </span>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                router.push("/batches");
-              }}
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset filters
-            </button>
-          )}
-        </div>
-      </div>
+          <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-[2.625rem]">
+            Open Harvests
+          </h1>
+          <p className="text-base text-muted sm:text-lg">
+            Browse live pre-order lots directly from verified farmer cooperatives across 64
+            districts of Bangladesh.
+          </p>
+        </header>
 
-      {/* Results Grid */}
-      {paginated.length === 0 ? (
-        <div className="mt-10">
+        {/* Floating Filter Toolbar Card */}
+        <section aria-label="Filter harvest batches" className="space-y-3">
+          <div className="rounded-3xl border border-border bg-surface p-4 shadow-[0_12px_32px_rgba(15,23,42,0.06)] dark:shadow-none">
+            <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-12">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateParams({ search: searchInput.trim() || null });
+                }}
+                className="relative md:col-span-5"
+              >
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search batch title or crop..."
+                  className="w-full rounded-full border-0 bg-surface-muted py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </form>
+
+              <select
+                value={category}
+                onChange={(e) => updateParams({ category: e.target.value || null })}
+                aria-label="Filter by category"
+                className="w-full rounded-full border-0 bg-surface-muted px-4 py-3 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500 md:col-span-2"
+              >
+                <option value="">All Categories</option>
+                {CROP_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={district}
+                onChange={(e) => updateParams({ district: e.target.value || null })}
+                aria-label="Filter by district"
+                className="w-full rounded-full border-0 bg-surface-muted px-4 py-3 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500 md:col-span-3"
+              >
+                <option value="">All 64 Districts</option>
+                {BANGLADESH_DISTRICTS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={sort}
+                onChange={(e) => updateParams({ sort: e.target.value })}
+                aria-label="Sort batches"
+                className="w-full rounded-full border-0 bg-surface-muted px-4 py-3 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500 md:col-span-2"
+              >
+                <option value="newest">Newest</option>
+                <option value="price-asc">Price: Low-High</option>
+                <option value="price-desc">Price: High-Low</option>
+                <option value="harvest-asc">Harvest Soonest</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between px-2 text-xs">
+            <p className="tabular-nums text-muted">
+              Showing <strong className="text-foreground">{filtered.length}</strong> open{" "}
+              {filtered.length === 1 ? "batch" : "batches"}
+            </p>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput("");
+                  router.push("/batches");
+                }}
+                className="font-semibold text-sky-700 hover:underline dark:text-sky-400"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Results Grid */}
+        {paginated.length === 0 ? (
           <EmptyState
             title="No matching harvest batches"
             description="Try clearing your search or choosing a different category or district."
@@ -188,65 +190,64 @@ function BatchesCatalog() {
                   setSearchInput("");
                   router.push("/batches");
                 }}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+                className="rounded-full bg-orange-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-400"
               >
                 Show all open batches
               </button>
             }
           />
-        </div>
-      ) : (
-        <>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {paginated.map((batch, idx) => (
-              <BatchCard key={batch._id} batch={batch} index={idx} />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-2">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => updateParams({ page: safePage - 1 }, false)}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Prev
-              </button>
-
-              {Array.from({ length: totalPages }).map((_, idx) => {
-                const num = idx + 1;
-                return (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => updateParams({ page: num }, false)}
-                    className={`h-9 w-9 rounded-lg text-sm font-medium transition-colors ${
-                      num === safePage
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-surface text-foreground hover:bg-surface-muted"
-                    }`}
-                  >
-                    {num}
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => updateParams({ page: safePage + 1 }, false)}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Next
-                <ChevronRight className="h-4 w-4" />
-              </button>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+              {paginated.map((batch, idx) => (
+                <BatchCard key={batch._id} batch={batch} index={idx} />
+              ))}
             </div>
-          )}
-        </>
-      )}
+
+            {totalPages > 1 && (
+              <nav aria-label="Pagination" className="flex justify-center pt-4">
+                <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-2 shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => updateParams({ page: safePage - 1 }, false)}
+                    className="rounded-full px-4 py-2 text-xs font-semibold text-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Prev
+                  </button>
+
+                  {Array.from({ length: totalPages }).map((_, idx) => {
+                    const num = idx + 1;
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => updateParams({ page: num }, false)}
+                        className={`h-9 w-9 rounded-full text-xs font-semibold tabular-nums transition-colors ${
+                          num === safePage
+                            ? "bg-orange-500 text-white"
+                            : "border border-border bg-surface text-foreground hover:bg-surface-muted"
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => updateParams({ page: safePage + 1 }, false)}
+                    className="rounded-full px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </nav>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
