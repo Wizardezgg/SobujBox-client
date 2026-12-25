@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --primary: #0ea5e9;
+  --primary-hover: #0284c7;
+  --primary-foreground: #ffffff;
+  --canopy: #0f172a;
+  --lime: #f97316;
+  --accent: #f97316;
+  --accent-hover: #ea580c;
+  --accent-foreground: #ffffff;
+  --muted: #64748b;
+  --ring: #0ea5e9;
+  --radius: 1.25rem;
+}
+
+.dark {
+  --background: #0b1120;
+  --foreground: #f8fafc;
+  --surface: #111a2e;
+  --surface-muted: #17233b;
+  --border: #233252;
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --primary-foreground: #082f49;
+  --canopy: #0f172a;
+  --lime: #fb923c;
+  --accent: #fb923c;
+  --accent-hover: #f97316;
+  --accent-foreground: #0f172a;
+  --muted: #94a3b8;
+  --ring: #38bdf8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-canopy: var(--canopy);
+  --color-lime: var(--lime);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
