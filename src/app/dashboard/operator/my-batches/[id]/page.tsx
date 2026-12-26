@@ -1,54 +1,80 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Package, ShoppingBag, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { MOCK_BATCHES, MOCK_ORDERS } from "@/lib/mock-data";
+import { apiFetch } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
+import type { Batch, Order } from "@/lib/types";
+
+interface BatchOrdersPayload {
+  ok: boolean;
+  batch: Batch;
+  summary: {
+    totalOrders: number;
+    totalKgSold: number;
+    kgLeft: number;
+    revenue: number;
+  };
+  orders: Order[];
+}
 
 export default function OperatorBatchOrdersPage() {
   const params = useParams<{ id: string }>();
-  const batch = MOCK_BATCHES.find((b) => b._id === params?.id);
-  const orders = MOCK_ORDERS.filter((o) => o.batchId === params?.id);
+  const [data, setData] = React.useState<BatchOrdersPayload | null>(null);
+  const [loading, setLoading] = React.useState(true);
 
-  if (!batch) {
+  React.useEffect(() => {
+    apiFetch<BatchOrdersPayload>(`/api/batches/${params?.id}/orders`, { auth: true })
+      .then((res) => setData(res))
+      .catch((err) => toast.error((err as Error).message || "Could not load batch orders."))
+      .finally(() => setLoading(false));
+  }, [params?.id]);
+
+  if (loading) {
+    return <div className="h-48 animate-pulse rounded-2xl border border-border bg-surface" />;
+  }
+
+  if (!data) {
     return (
       <div className="py-16 text-center">
         <p className="text-lg font-semibold text-foreground">Batch not found</p>
-        <Link href="/dashboard/operator/my-batches" className="mt-2 inline-block text-sm text-primary hover:underline">
+        <Link
+          href="/dashboard/operator/my-batches"
+          className="mt-2 inline-block text-sm text-sky-600 hover:underline"
+        >
           Back to My Batches
         </Link>
       </div>
     );
   }
 
-  const soldKg = batch.totalKg - batch.availableKg;
-  const revenue = orders
-    .filter((o) => o.paymentStatus === "paid")
-    .reduce((sum, o) => sum + o.totalAmount, 0);
-
   return (
     <div className="space-y-6">
       <Link
         href="/dashboard/operator/my-batches"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-sky-600"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to My Batches
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{batch.title}</h1>
-        <p className="mt-1 text-sm text-muted">Buyer delivery list & batch revenue summary</p>
+        <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+          {data.batch.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">Buyer delivery list &amp; batch revenue summary</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Orders" value={orders.length} icon={ShoppingBag} />
-        <StatCard label="Kg Sold" value={`${soldKg} kg`} icon={Package} />
-        <StatCard label="Kg Left" value={`${batch.availableKg} kg`} icon={Package} />
-        <StatCard label="Revenue" value={formatBDT(revenue)} icon={Wallet} />
+        <StatCard label="Total Orders" value={data.summary.totalOrders} icon={ShoppingBag} />
+        <StatCard label="Kg Sold" value={`${data.summary.totalKgSold} kg`} icon={Package} />
+        <StatCard label="Kg Left" value={`${data.summary.kgLeft} kg`} icon={Package} />
+        <StatCard label="Revenue" value={formatBDT(data.summary.revenue)} icon={Wallet} />
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
@@ -66,7 +92,7 @@ export default function OperatorBatchOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {orders.map((o) => (
+              {data.orders.map((o) => (
                 <tr key={o._id}>
                   <td className="px-5 py-3.5 font-medium text-foreground">{o.buyerName}</td>
                   <td className="px-5 py-3.5 text-muted">{o.buyerPhone}</td>
@@ -74,7 +100,7 @@ export default function OperatorBatchOrdersPage() {
                     {o.deliveryDistrict} — {o.deliveryAddress}
                   </td>
                   <td className="px-5 py-3.5 text-foreground">{o.quantityKg} kg</td>
-                  <td className="px-5 py-3.5 font-semibold text-foreground">
+                  <td className="px-5 py-3.5 font-semibold text-orange-600 dark:text-orange-400">
                     {formatBDT(o.totalAmount)}
                   </td>
                   <td className="px-5 py-3.5">
