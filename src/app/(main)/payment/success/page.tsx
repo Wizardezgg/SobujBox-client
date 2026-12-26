@@ -4,15 +4,34 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { apiFetch } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
+import type { Order } from "@/lib/types";
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
-  const tranId = searchParams.get("tranId") ?? "SBX-20261225-DEMO";
-  const batch = searchParams.get("batch") ?? "Rajshahi Himsagar Mango, Early Orchard Pick";
-  const kg = Number(searchParams.get("kg")) || 10;
-  const amount = Number(searchParams.get("amount")) || 1320;
-  const isRefundPending = searchParams.get("status") === "refund_pending";
+  const tranId = searchParams.get("tranId") ?? "";
+  const statusParam = searchParams.get("status");
+
+  const [order, setOrder] = React.useState<Order | null>(null);
+  const [loading, setLoading] = React.useState(Boolean(tranId));
+
+  React.useEffect(() => {
+    if (!tranId) {
+      setLoading(false);
+      return;
+    }
+    apiFetch<{ ok: boolean; order: Order }>(
+      `/api/payment/order/${encodeURIComponent(tranId)}`,
+      { auth: true }
+    )
+      .then((res) => setOrder(res.order))
+      .catch(() => setOrder(null))
+      .finally(() => setLoading(false));
+  }, [tranId]);
+
+  const isRefundPending =
+    statusParam === "refund_pending" || order?.paymentStatus === "refund_pending";
 
   return (
     <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-surface-muted/70 px-4 py-16">
@@ -53,28 +72,38 @@ function PaymentSuccessContent() {
           </p>
         </div>
 
-        <dl className="space-y-2.5 rounded-2xl bg-surface-muted p-4 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">Transaction ID</dt>
-            <dd className="font-mono text-xs font-semibold tabular-nums text-foreground">
-              {tranId}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">Batch</dt>
-            <dd className="truncate font-semibold text-foreground">{batch}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">Quantity</dt>
-            <dd className="font-semibold tabular-nums text-foreground">{kg} kg</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5">
-            <dt className="font-semibold text-foreground">Amount Paid</dt>
-            <dd className="font-display text-xl font-extrabold tabular-nums text-orange-600 dark:text-orange-400">
-              {formatBDT(amount)}
-            </dd>
-          </div>
-        </dl>
+        {loading ? (
+          <div className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
+        ) : (
+          <dl className="space-y-2.5 rounded-2xl bg-surface-muted p-4 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">Transaction ID</dt>
+              <dd className="font-mono text-xs font-semibold tabular-nums text-foreground">
+                {order?.tranId || tranId || "—"}
+              </dd>
+            </div>
+            {order && (
+              <>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Batch</dt>
+                  <dd className="truncate font-semibold text-foreground">{order.batchTitle}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Quantity</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">
+                    {order.quantityKg} kg
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5">
+                  <dt className="font-semibold text-foreground">Amount Paid</dt>
+                  <dd className="font-display text-xl font-extrabold tabular-nums text-orange-600 dark:text-orange-400">
+                    {formatBDT(order.totalAmount)}
+                  </dd>
+                </div>
+              </>
+            )}
+          </dl>
+        )}
 
         <div className="flex flex-wrap gap-3">
           <Link
