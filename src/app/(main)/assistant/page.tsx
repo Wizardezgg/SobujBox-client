@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { Bot, Loader2, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { MOCK_BATCHES } from "@/lib/mock-data";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { apiFetch } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
 import type { Batch } from "@/lib/types";
 
@@ -23,19 +24,25 @@ const PROMPTS = [
 ];
 
 export default function AssistantPage() {
+  const { user } = useAuth();
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
       id: "welcome",
       role: "assistant",
-      text: "Hello! I am the SobujBox Harvest Assistant. Ask me about seasonal crops, districts, pricing, or tell me what produce you want to pre-order.",
+      text: "Hello! I am the SobujBox Harvest Assistant powered by Google Gemini. Ask me about live open harvests, districts, pricing, or storage tips.",
     },
   ]);
   const [input, setInput] = React.useState("");
   const [thinking, setThinking] = React.useState(false);
 
-  const sendMessage = (query: string) => {
+  const sendMessage = async (query: string) => {
     const trimmed = query.trim();
     if (!trimmed || thinking) return;
+
+    if (!user) {
+      toast.error("Please log in as a buyer to chat with the Gemini AI assistant.");
+      return;
+    }
 
     setMessages((prev) => [
       ...prev,
@@ -44,50 +51,42 @@ export default function AssistantPage() {
     setInput("");
     setThinking(true);
 
-    setTimeout(() => {
-      const q = trimmed.toLowerCase();
-      const matched = MOCK_BATCHES.filter(
-        (b) =>
-          b.status === "open" &&
-          b.availableKg > 0 &&
-          (b.cropName.toLowerCase().includes(q) ||
-            b.title.toLowerCase().includes(q) ||
-            b.district.toLowerCase().includes(q) ||
-            b.category.toLowerCase().includes(q) ||
-            (q.includes("mango") && b.cropName.toLowerCase().includes("mango")) ||
-            (q.includes("rice") && b.cropName.toLowerCase().includes("rice")) ||
-            (q.includes("honey") && b.cropName.toLowerCase().includes("honey")) ||
-            (q.includes("spice") && b.category === "Spice") ||
-            (q.includes("fish") && b.category === "Fish"))
-      ).slice(0, 2);
-
-      const fallback = MOCK_BATCHES.filter((b) => b.status === "open" && b.availableKg > 0).slice(
-        0,
-        2
-      );
-      const picks = matched.length > 0 ? matched : fallback;
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        reply: string;
+        recommendedBatches: Batch[];
+      }>("/api/ai/assistant", {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify({ message: trimmed }),
+      });
 
       setMessages((prev) => [
         ...prev,
         {
           id: `a-${Date.now()}`,
           role: "assistant",
-          text:
-            matched.length > 0
-              ? `I found ${matched.length} verified open ${matched.length === 1 ? "batch" : "batches"} matching your request:`
-              : "Here are popular open harvest batches currently accepting pre-orders on SobujBox:",
-          batches: picks,
+          text: res.reply,
+          batches: res.recommendedBatches || [],
         },
       ]);
+    } catch (err) {
+      const message =
+        (err as Error).message || "AI assistant is busy right now. Please try again.";
+      toast.error(message);
+      setMessages((prev) => [
+        ...prev,
+        { id: `e-${Date.now()}`, role: "assistant", text: message },
+      ]);
+    } finally {
       setThinking(false);
-      toast.info("Preview reply shown — connect Express + Gemini API to enable live AI.");
-    }, 600);
+    }
   };
 
   return (
     <div className="min-h-[calc(100vh-5rem)] bg-surface-muted/70">
       <div className="mx-auto max-w-4xl space-y-7 px-4 pb-20 pt-12 sm:px-6">
-        {/* Header */}
         <header className="flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-500/12 text-sky-700 dark:text-sky-300">
             <Sparkles className="h-7 w-7" />
@@ -102,7 +101,20 @@ export default function AssistantPage() {
           </div>
         </header>
 
-        {/* Quick Prompt Chips */}
+        {!user && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/25 bg-sky-500/10 px-5 py-3.5 text-sm">
+            <span className="text-foreground">
+              Sign in as a buyer to ask Gemini AI about live open batches.
+            </span>
+            <Link
+              href="/login?callbackUrl=/assistant"
+              className="rounded-full bg-orange-500 px-4 py-1.5 text-xs font-bold text-white hover:bg-orange-400"
+            >
+              Sign in
+            </Link>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2.5">
           {PROMPTS.map((p) => (
             <button
@@ -116,7 +128,6 @@ export default function AssistantPage() {
           ))}
         </div>
 
-        {/* Rounded-3xl White Chat Card */}
         <section
           aria-label="AI conversation"
           className="flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_12px_32px_rgba(15,23,42,0.06)] dark:shadow-none"
@@ -146,7 +157,9 @@ export default function AssistantPage() {
                   </>
                 ) : (
                   <div className="max-w-2xl flex-1 space-y-4 rounded-2xl rounded-tl-sm bg-surface-muted p-5">
-                    <p className="text-sm leading-relaxed text-foreground">{msg.text}</p>
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                      {msg.text}
+                    </p>
 
                     {msg.batches && msg.batches.length > 0 && (
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -182,7 +195,7 @@ export default function AssistantPage() {
             {thinking && (
               <div className="flex items-center gap-2 text-xs text-muted">
                 <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
-                Checking open harvests...
+                Asking Gemini AI...
               </div>
             )}
           </div>
