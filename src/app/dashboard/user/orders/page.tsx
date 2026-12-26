@@ -5,7 +5,8 @@ import { Download, Star } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
-import { MOCK_ORDERS } from "@/lib/mock-data";
+import { apiFetch } from "@/lib/api";
+import { downloadOrderInvoicePdf } from "@/lib/invoice";
 import { formatBDT, formatDate } from "@/lib/format";
 import type { Order } from "@/lib/types";
 
@@ -13,34 +14,50 @@ const FILTERS = ["all", "confirmed", "dispatched", "delivered", "cancelled", "fa
 
 export default function UserOrdersPage() {
   const [filter, setFilter] = React.useState<(typeof FILTERS)[number]>("all");
-  const [orders, setOrders] = React.useState<Order[]>(() =>
-    MOCK_ORDERS.filter((o) => o.buyerEmail === "buyer@sobujbox.com")
-  );
+  const [orders, setOrders] = React.useState<Order[]>([]);
+  const [loading, setLoading] = React.useState(true);
   const [reviewOrder, setReviewOrder] = React.useState<Order | null>(null);
   const [rating, setRating] = React.useState(5);
   const [comment, setComment] = React.useState("");
 
-  const filtered = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  React.useEffect(() => {
+    setLoading(true);
+    const qs = filter === "all" ? "" : `?status=${filter}`;
+    apiFetch<{ ok: boolean; orders: Order[] }>(`/api/orders/my${qs}`, { auth: true })
+      .then((res) => setOrders(res.orders || []))
+      .catch((err) => toast.error((err as Error).message || "Could not load orders."))
+      .finally(() => setLoading(false));
+  }, [filter]);
 
-  const submitReview = (e: React.FormEvent) => {
+  const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewOrder) return;
-    setOrders((prev) =>
-      prev.map((o) =>
-        o._id === reviewOrder._id
-          ? { ...o, rating, reviewComment: comment.trim(), reviewedAt: new Date().toISOString() }
-          : o
-      )
-    );
-    toast.success("Thank you for rating this harvest!");
-    setReviewOrder(null);
-    setComment("");
+    try {
+      const res = await apiFetch<{ ok: boolean; order: Order }>(
+        `/api/orders/${reviewOrder._id}/review`,
+        {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({ rating, reviewComment: comment.trim() }),
+        }
+      );
+      setOrders((prev) =>
+        prev.map((o) => (o._id === reviewOrder._id ? res.order : o))
+      );
+      toast.success("Thank you for rating this harvest!");
+      setReviewOrder(null);
+      setComment("");
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to submit review.");
+    }
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">My Pre-Orders</h1>
+        <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+          My Pre-Orders
+        </h1>
         <p className="mt-1 text-sm text-muted">
           Track every order status, download paid invoices, and review delivered harvests.
         </p>
@@ -52,9 +69,9 @@ export default function UserOrdersPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium capitalize transition-colors ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors ${
               filter === item
-                ? "bg-primary text-primary-foreground"
+                ? "bg-[#0f172a] text-white dark:bg-sky-500 dark:text-[#082f49]"
                 : "border border-border bg-surface text-muted hover:text-foreground"
             }`}
           >
@@ -63,7 +80,9 @@ export default function UserOrdersPage() {
         ))}
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="h-48 animate-pulse rounded-2xl border border-border bg-surface" />
+      ) : orders.length === 0 ? (
         <EmptyState
           title="No orders found"
           description="No pre-orders match the selected status filter."
@@ -85,7 +104,7 @@ export default function UserOrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filtered.map((order) => (
+                {orders.map((order) => (
                   <tr key={order._id} className="hover:bg-surface-muted/25">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
@@ -101,7 +120,7 @@ export default function UserOrdersPage() {
                     </td>
                     <td className="px-5 py-3.5 text-muted">{order.farmName}</td>
                     <td className="px-5 py-3.5 text-foreground">{order.quantityKg} kg</td>
-                    <td className="px-5 py-3.5 font-semibold text-foreground">
+                    <td className="px-5 py-3.5 font-semibold text-orange-600 dark:text-orange-400">
                       {formatBDT(order.totalAmount)}
                     </td>
                     <td className="px-5 py-3.5 text-muted">{formatDate(order.harvestDate)}</td>
@@ -116,10 +135,11 @@ export default function UserOrdersPage() {
                         {order.paymentStatus === "paid" && (
                           <button
                             type="button"
-                            onClick={() =>
-                              toast.success(`Invoice ${order.tranId} ready (PDF export next)`)
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface-muted"
+                            onClick={() => {
+                              downloadOrderInvoicePdf(order);
+                              toast.success(`Downloaded invoice ${order.tranId}`);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-muted"
                           >
                             <Download className="h-3.5 w-3.5" />
                             Invoice
@@ -132,7 +152,7 @@ export default function UserOrdersPage() {
                               setReviewOrder(order);
                               setRating(5);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-500/25 dark:text-amber-300"
+                            className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-400"
                           >
                             <Star className="h-3.5 w-3.5" />
                             Rate
@@ -173,9 +193,7 @@ export default function UserOrdersPage() {
                 >
                   <Star
                     className={`h-6 w-6 ${
-                      star <= rating
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-border"
+                      star <= rating ? "fill-amber-400 text-amber-400" : "text-border"
                     }`}
                   />
                 </button>
@@ -187,20 +205,20 @@ export default function UserOrdersPage() {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Share how fresh the produce arrived..."
-              className="mt-4 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="mt-4 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-sky-500 focus:outline-none"
             />
 
             <div className="mt-5 flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setReviewOrder(null)}
-                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground"
+                className="rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+                className="rounded-full bg-orange-500 px-5 py-2 text-sm font-bold text-white hover:bg-orange-400"
               >
                 Submit Review
               </button>
