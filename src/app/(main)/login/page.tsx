@@ -13,13 +13,14 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
-  const { user, loginWithCredentials, loginAsDemo } = useAuth();
+  const { user, loginWithCredentials, loginWithGoogle } = useAuth();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPass, setShowPass] = React.useState(false);
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(false);
+  const [googleLoading, setGoogleLoading] = React.useState(false);
 
   React.useEffect(() => {
     if (user) {
@@ -48,45 +49,43 @@ function LoginForm() {
     router.push(callbackUrl || ROLE_DASHBOARD_PATH[res.user.role]);
   };
 
-  const quickLogin = (role: "user" | "operator" | "admin", verified = true) => {
-    loginAsDemo(role, verified);
-    toast.success(
-      `Signed in as ${
-        role === "operator" && !verified ? "Unverified Operator" : role
-      } (preview)`
-    );
+  const handleGoogle = async () => {
+    setGoogleLoading(true);
+    try {
+      await loginWithGoogle(callbackUrl || "/dashboard/user");
+    } catch (err) {
+      setGoogleLoading(false);
+      toast.error((err as Error).message || "Google sign-in failed.");
+    }
   };
 
   return (
     <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-surface-muted/70 px-4 py-12 sm:px-6 md:p-10">
       <main className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_20px_50px_rgba(15,23,42,0.12)] lg:grid-cols-12">
-        {/* Left Panel (Deep Slate Navy) */}
         <section className="flex flex-col justify-between gap-10 bg-[#0f172a] p-8 text-white md:p-10 lg:col-span-5">
           <div className="space-y-8">
             <Logo inverted />
-
             <div className="space-y-3">
               <h1 className="font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl">
                 Welcome back to SobujBox
               </h1>
               <p className="text-sm leading-relaxed text-slate-300">
-                Manage your seasonal harvest pre-orders, track cold-chain dispatch, or coordinate
-                cooperative lots.
+                Manage your seasonal harvest pre-orders, track dispatch, or coordinate cooperative
+                lots.
               </p>
             </div>
           </div>
 
           <div className="space-y-1.5 rounded-2xl border border-sky-400/30 bg-sky-500/15 p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-              64-District Cold Chain
+              Secured by BetterAuth
             </p>
             <p className="text-xs leading-relaxed text-white/90">
-              Every pre-order is protected by SSLCommerz escrow and verified at orchard dispatch.
+              Protected with JWT role verification across buyers, verified operators, and admins.
             </p>
           </div>
         </section>
 
-        {/* Right Panel (Pure White) */}
         <section className="space-y-6 bg-surface p-8 md:p-12 lg:col-span-7">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
@@ -159,8 +158,9 @@ function LoginForm() {
 
           <button
             type="button"
-            onClick={() => quickLogin("user")}
-            className="flex w-full items-center justify-center gap-2.5 rounded-full border border-border bg-surface py-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
+            onClick={handleGoogle}
+            disabled={googleLoading}
+            className="flex w-full items-center justify-center gap-2.5 rounded-full border border-border bg-surface py-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -180,44 +180,8 @@ function LoginForm() {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
               />
             </svg>
-            Continue with Google
+            {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
           </button>
-
-          <div className="space-y-3 rounded-2xl bg-surface-muted p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Quick Preview Accounts
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => quickLogin("user")}
-                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
-              >
-                Buyer
-              </button>
-              <button
-                type="button"
-                onClick={() => quickLogin("operator", true)}
-                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
-              >
-                Operator Verified
-              </button>
-              <button
-                type="button"
-                onClick={() => quickLogin("operator", false)}
-                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
-              >
-                Operator Unverified
-              </button>
-              <button
-                type="button"
-                onClick={() => quickLogin("admin")}
-                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:border-sky-500"
-              >
-                Admin
-              </button>
-            </div>
-          </div>
         </section>
       </main>
     </div>

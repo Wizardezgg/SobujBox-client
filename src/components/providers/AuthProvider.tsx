@@ -1,15 +1,17 @@
 "use client";
 
 import * as React from "react";
-import type { User, UserRole } from "@/lib/types";
-import { MOCK_USERS } from "@/lib/mock-data";
+import { API_BASE_URL, apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+import type { User } from "@/lib/types";
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  loginAsDemo: (role: UserRole, verified?: boolean) => void;
-  loginWithCredentials: (email: string, password: string) => Promise<{ ok: boolean; error?: string; user?: User }>;
-  registerDemo: (payload: {
+  loginWithCredentials: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string; user?: User }>;
+  registerAccount: (payload: {
     name: string;
     email: string;
     password: string;
@@ -18,73 +20,124 @@ interface AuthContextValue {
     role: "user" | "operator";
     farmName?: string;
   }) => Promise<{ ok: boolean; error?: string; user?: User }>;
-  updateProfile: (patch: Partial<Pick<User, "name" | "image" | "phone" | "district" | "address" | "farmName">>) => void;
-  logout: () => void;
+  loginWithGoogle: (callbackPath?: string) => Promise<void>;
+  refreshUser: () => Promise<User | null>;
+  updateProfile: (
+    patch: Partial<Pick<User, "name" | "image" | "phone" | "district" | "address" | "farmName">>
+  ) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
-const STORAGE_KEY = "sobujbox_demo_user";
+
+async function exchangeSessionForJwt(): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/jwt`, {
+      method: "POST",
+      credentials: "include",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { token?: string };
+    if (data.token) {
+      setStoredToken(data.token);
+      return data.token;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null);
   const [loading, setLoading] = React.useState(true);
 
+  const fetchMe = React.useCallback(async (): Promise<User | null> => {
+    try {
+      const data = await apiFetch<{ ok: boolean; user: User }>("/api/users/me", {
+        auth: true,
+      });
+      setUser(data.user);
+      return data.user;
+    } catch {
+      return null;
+    }
+  }, []);
+
   React.useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        setUser(JSON.parse(saved) as User);
-      }
-    } catch {
-      // ignore corrupted local storage
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    let active = true;
+    (async () => {
+      try {
+        // 1. Try existing stored JWT first (survives cross-domain reloads cleanly)
+        const existingToken = getStoredToken();
+        if (existingToken) {
+          const me = await fetchMe();
+          if (me) {
+            if (active) setLoading(false);
+            return;
+          }
+          setStoredToken(null);
+        }
 
-  const persistUser = React.useCallback((nextUser: User | null) => {
-    setUser(nextUser);
-    try {
-      if (nextUser) {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
-      } else {
-        window.localStorage.removeItem(STORAGE_KEY);
+        // 2. Fallback: exchange active BetterAuth session cookie for a fresh JWT
+        const newToken = await exchangeSessionForJwt();
+        if (newToken) {
+          await fetchMe();
+        }
+      } finally {
+        if (active) setLoading(false);
       }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+    })();
 
-  const loginAsDemo = React.useCallback(
-    (role: UserRole, verified = true) => {
-      let target: User | undefined;
-      if (role === "operator" && !verified) {
-        target = MOCK_USERS.find((u) => u.role === "operator" && !u.isVerified);
-      } else {
-        target = MOCK_USERS.find((u) => u.role === role && (role !== "operator" || u.isVerified));
-      }
-      if (target) persistUser(target);
-    },
-    [persistUser]
-  );
+    return () => {
+      active = false;
+    };
+  }, [fetchMe]);
 
   const loginWithCredentials = React.useCallback(
-    async (email: string, _password: string) => {
-      const found = MOCK_USERS.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-      if (!found) {
+    async (email: string, password: string) => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/sign-in/email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+
+        const data = (await res.json().catch(() => ({}))) as {
+          message?: string;
+          error?: { message?: string };
+        };
+
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: data.message || data.error?.message || "Invalid email or password.",
+          };
+        }
+
+        const token = await exchangeSessionForJwt();
+        if (!token) {
+          return { ok: false, error: "Could not initialize session token." };
+        }
+
+        const me = await fetchMe();
+        if (!me) {
+          return { ok: false, error: "Could not load your account profile." };
+        }
+
+        return { ok: true, user: me };
+      } catch (err) {
         return {
           ok: false,
-          error:
-            "Account not found in preview mode. Try buyer@sobujbox.com, barind@sobujbox.com, or admin@sobujbox.com.",
+          error: (err as Error).message || "Unable to connect to the server.",
         };
       }
-      persistUser(found);
-      return { ok: true, user: found };
     },
-    [persistUser]
+    [fetchMe]
   );
 
-  const registerDemo = React.useCallback(
+  const registerAccount = React.useCallback(
     async (payload: {
       name: string;
       email: string;
@@ -94,60 +147,124 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role: "user" | "operator";
       farmName?: string;
     }) => {
-      const exists = MOCK_USERS.some((u) => u.email.toLowerCase() === payload.email.trim().toLowerCase());
-      if (exists) {
-        return { ok: false, error: "An account with this email already exists." };
+      try {
+        const safeRole = payload.role === "operator" ? "operator" : "user";
+        const res = await fetch(`${API_BASE_URL}/api/auth/sign-up/email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            name: payload.name.trim(),
+            email: payload.email.trim().toLowerCase(),
+            password: payload.password,
+            phone: payload.phone.trim(),
+            district: payload.district,
+            role: safeRole,
+            farmName: safeRole === "operator" ? payload.farmName?.trim() || "" : "",
+          }),
+        });
+
+        const data = (await res.json().catch(() => ({}))) as {
+          message?: string;
+          error?: { message?: string };
+        };
+
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: data.message || data.error?.message || "Registration failed.",
+          };
+        }
+
+        const token = await exchangeSessionForJwt();
+        if (!token) {
+          return { ok: false, error: "Account created, please log in." };
+        }
+
+        const me = await fetchMe();
+        return me
+          ? { ok: true, user: me }
+          : { ok: false, error: "Account created, please log in." };
+      } catch (err) {
+        return {
+          ok: false,
+          error: (err as Error).message || "Unable to connect to the server.",
+        };
       }
-      const safeRole: "user" | "operator" = payload.role === "operator" ? "operator" : "user";
-      const created: User = {
-        _id: `usr-${Date.now()}`,
-        name: payload.name.trim(),
-        email: payload.email.trim().toLowerCase(),
-        role: safeRole,
-        phone: payload.phone.trim(),
-        district: payload.district,
-        address: "",
-        farmName: safeRole === "operator" ? payload.farmName?.trim() : undefined,
-        isVerified: safeRole === "user",
-        createdAt: new Date().toISOString(),
-      };
-      persistUser(created);
-      return { ok: true, user: created };
     },
-    [persistUser]
+    [fetchMe]
   );
 
+  const loginWithGoogle = React.useCallback(async (callbackPath = "/") => {
+    const callbackURL = `${window.location.origin}${callbackPath}`;
+    const res = await fetch(`${API_BASE_URL}/api/auth/sign-in/social`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ provider: "google", callbackURL }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+    if (data.url) {
+      window.location.href = data.url;
+    } else {
+      throw new Error(data.message || "Google sign-in is unavailable.");
+    }
+  }, []);
+
   const updateProfile = React.useCallback(
-    (patch: Partial<Pick<User, "name" | "image" | "phone" | "district" | "address" | "farmName">>) => {
-      setUser((prev) => {
-        if (!prev) return prev;
-        const next: User = { ...prev, ...patch };
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
+    async (
+      patch: Partial<Pick<User, "name" | "image" | "phone" | "district" | "address" | "farmName">>
+    ) => {
+      try {
+        const data = await apiFetch<{ ok: boolean; user: User }>("/api/users/me", {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify(patch),
+        });
+        setUser(data.user);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: (err as Error).message || "Failed to update profile." };
+      }
     },
     []
   );
 
-  const logout = React.useCallback(() => {
-    persistUser(null);
-  }, [persistUser]);
+  const logout = React.useCallback(async () => {
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/sign-out`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // ignore network error on logout
+    } finally {
+      setStoredToken(null);
+      setUser(null);
+    }
+  }, []);
 
   const value = React.useMemo(
     () => ({
       user,
       loading,
-      loginAsDemo,
       loginWithCredentials,
-      registerDemo,
+      registerAccount,
+      loginWithGoogle,
+      refreshUser: fetchMe,
       updateProfile,
       logout,
     }),
-    [user, loading, loginAsDemo, loginWithCredentials, registerDemo, updateProfile, logout]
+    [
+      user,
+      loading,
+      loginWithCredentials,
+      registerAccount,
+      loginWithGoogle,
+      fetchMe,
+      updateProfile,
+      logout,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

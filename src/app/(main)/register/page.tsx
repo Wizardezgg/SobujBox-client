@@ -12,7 +12,7 @@ import { ROLE_DASHBOARD_PATH } from "@/lib/constants";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { user, registerDemo } = useAuth();
+  const { user, registerAccount } = useAuth();
 
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -52,7 +52,7 @@ export default function RegisterPage() {
     }
 
     setLoading(true);
-    const res = await registerDemo({
+    const res = await registerAccount({
       name,
       email,
       password,
