@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Check, CreditCard, Search, Truck, Upload } from "lucide-react";
 import { HeroSection } from "@/components/home/HeroSection";
-import { BatchCard } from "@/components/batch/BatchCard";
-import { MOCK_BATCHES, MOCK_CROPS } from "@/lib/mock-data";
+import { OpenBatchesSection } from "@/components/home/OpenBatchesSection";
+import { MOCK_CROPS } from "@/lib/mock-data";
 
 const STEPS = [
   {
@@ -32,10 +32,6 @@ const STEPS = [
 ];
 
 export default function HomePage() {
-  const openBatches = MOCK_BATCHES.filter(
-    (b) => b.status === "open" && b.availableKg > 0
-  ).slice(0, 6);
-
   return (
     <>
       <HeroSection />
@@ -63,11 +59,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {openBatches.map((batch, idx) => (
-              <BatchCard key={batch._id} batch={batch} index={idx} />
-            ))}
-          </div>
+          <OpenBatchesSection />
         </div>
       </section>
 
