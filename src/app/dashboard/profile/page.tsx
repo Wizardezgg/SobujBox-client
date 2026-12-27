@@ -18,6 +18,11 @@ export default function ProfilePage() {
   const [farmName, setFarmName] = React.useState(user?.farmName ?? "");
   const [uploading, setUploading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [imgError, setImgError] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgError(false);
+  }, [image]);
 
   React.useEffect(() => {
     if (user) {
@@ -84,69 +89,61 @@ export default function ProfilePage() {
         onSubmit={handleSave}
         className="mt-6 space-y-5 rounded-2xl border border-border bg-surface p-6 shadow-sm"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
-          <div className="flex items-center gap-4">
-            {image ? (
-              <img
-                src={image}
-                alt={name}
-                className="h-16 w-16 rounded-2xl border border-border object-cover"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#0f172a] text-xl font-bold text-white">
-                {name.slice(0, 1).toUpperCase() || "U"}
-              </div>
-            )}
-            <div>
-              <p className="text-base font-semibold text-foreground">{user.name}</p>
-              <p className="text-xs text-muted">{user.email}</p>
-              <span className="mt-1 inline-flex rounded-full bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                {ROLE_LABELS[user.role]}
-              </span>
+        <div className="flex flex-wrap items-center gap-5 border-b border-border pb-6">
+          {image && !imgError ? (
+            <img
+              src={image}
+              alt={name}
+              referrerPolicy="no-referrer"
+              onError={() => setImgError(true)}
+              className="h-20 w-20 shrink-0 rounded-full border border-border object-cover"
+            />
+          ) : (
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted px-2 text-center text-xs font-medium text-muted">
+              No photo yet
             </div>
-          </div>
+          )}
 
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-sky-500">
-            {uploading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
-            ) : (
-              <Upload className="h-4 w-4 text-sky-500" />
-            )}
-            {uploading ? "Uploading..." : "Upload Photo"}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileUpload}
-              className="hidden"
-              disabled={uploading}
-            />
-          </label>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-sky-500 hover:bg-surface-muted">
+                {uploading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-sky-600" />
+                ) : (
+                  <Upload className="h-4 w-4 text-sky-600" />
+                )}
+                {uploading ? "Uploading..." : "Upload photo"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  disabled={uploading}
+                />
+              </label>
+
+              {image && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImage("");
+                    setImgError(false);
+                  }}
+                  className="text-xs font-semibold text-muted transition-colors hover:text-rose-600"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-muted">
+              Optional. Uploaded to ImgBB and shown in the navbar and dashboard.
+            </p>
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-semibold text-muted">Email (read-only)</label>
-            <input
-              type="email"
-              value={user.email}
-              readOnly
-              className="mt-1.5 w-full rounded-xl border border-border bg-surface-muted px-3.5 py-2.5 text-sm text-muted"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-muted">Role (read-only)</label>
-            <input
-              type="text"
-              value={ROLE_LABELS[user.role]}
-              readOnly
-              className="mt-1.5 w-full rounded-xl border border-border bg-surface-muted px-3.5 py-2.5 text-sm text-muted"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-semibold text-foreground">Full Name</label>
+            <label className="text-xs font-semibold text-foreground">Full name</label>
             <input
               type="text"
               value={name}
@@ -156,26 +153,44 @@ export default function ProfilePage() {
           </div>
           <div>
             <label className="text-xs font-semibold text-foreground">Phone</label>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-sky-500 focus:outline-none"
-            />
+            <div className="mt-1.5 flex overflow-hidden rounded-xl border border-border bg-background focus-within:border-sky-500">
+              <span className="flex shrink-0 items-center border-r border-border bg-surface-muted px-3 text-sm font-semibold text-muted">
+                +88
+              </span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={11}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
+                placeholder="01712345678"
+                className="w-full bg-transparent px-3 py-2.5 text-sm text-foreground focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-semibold text-foreground">Photo URL (ImgBB)</label>
+            <label className="text-xs font-semibold text-muted">Email</label>
             <input
-              type="url"
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-              placeholder="https://i.ibb.co/..."
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-sky-500 focus:outline-none"
+              type="email"
+              value={user.email}
+              readOnly
+              className="mt-1.5 w-full rounded-xl border border-border bg-surface-muted px-3.5 py-2.5 text-sm text-muted"
             />
           </div>
+          <div>
+            <label className="text-xs font-semibold text-muted">Role</label>
+            <div className="mt-2.5">
+              <span className="inline-flex rounded-full bg-sky-500/12 px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                {ROLE_LABELS[user.role]}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="text-xs font-semibold text-foreground">District</label>
             <select
@@ -190,22 +205,21 @@ export default function ProfilePage() {
               ))}
             </select>
           </div>
+          {user.role === "operator" && (
+            <div>
+              <label className="text-xs font-semibold text-foreground">Farm / Cooperative name</label>
+              <input
+                type="text"
+                value={farmName}
+                onChange={(e) => setFarmName(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+          )}
         </div>
 
-        {user.role === "operator" && (
-          <div>
-            <label className="text-xs font-semibold text-foreground">Farm / Cooperative Name</label>
-            <input
-              type="text"
-              value={farmName}
-              onChange={(e) => setFarmName(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-sky-500 focus:outline-none"
-            />
-          </div>
-        )}
-
         <div>
-          <label className="text-xs font-semibold text-foreground">Address</label>
+          <label className="text-xs font-semibold text-foreground">Delivery address</label>
           <textarea
             rows={2}
             value={address}
@@ -218,9 +232,9 @@ export default function ProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-orange-500 px-7 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-400 disabled:opacity-60"
+            className="rounded-full bg-orange-500 px-7 py-2.5 text-sm font-bold text-[#0f172a] transition-colors hover:bg-orange-400 disabled:opacity-60"
           >
-            {saving ? "Saving..." : "Save Changes"}
+            {saving ? "Saving..." : "Save profile"}
           </button>
         </div>
       </form>

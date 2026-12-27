@@ -101,6 +101,7 @@ export function Navbar() {
                   <img
                     src={user.image}
                     alt={user.name}
+                    referrerPolicy="no-referrer"
                     className="h-7 w-7 rounded-full object-cover"
                   />
                 ) : (

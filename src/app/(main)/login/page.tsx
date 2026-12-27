@@ -182,6 +182,13 @@ function LoginForm() {
             </svg>
             {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
           </button>
+          <p className="text-center text-xs text-muted">
+            New accounts created with Google are registered as <span className="font-semibold text-foreground">Buyers</span>. To sell harvests as a Farm Operator, please{" "}
+            <Link href="/register" className="font-semibold text-sky-700 hover:underline dark:text-sky-400">
+              register with email
+            </Link>
+            .
+          </p>
         </section>
       </main>
     </div>

@@ -19,6 +19,30 @@ export default function UserOrdersPage() {
   const [reviewOrder, setReviewOrder] = React.useState<Order | null>(null);
   const [rating, setRating] = React.useState(5);
   const [comment, setComment] = React.useState("");
+  const [payingId, setPayingId] = React.useState<string | null>(null);
+
+  const handlePayAgain = async (order: Order) => {
+    setPayingId(order._id);
+    try {
+      const res = await apiFetch<{ ok: boolean; GatewayPageURL?: string }>(
+        "/api/payment/init",
+        {
+          method: "POST",
+          auth: true,
+          body: JSON.stringify({ orderId: order._id }),
+        }
+      );
+      if (!res.GatewayPageURL) {
+        toast.error("Could not start SSLCommerz checkout.");
+        return;
+      }
+      window.location.href = res.GatewayPageURL;
+    } catch (err) {
+      toast.error((err as Error).message || "Could not start payment.");
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   React.useEffect(() => {
     setLoading(true);
@@ -98,7 +122,7 @@ export default function UserOrdersPage() {
                   <th className="px-5 py-3">Qty</th>
                   <th className="px-5 py-3">Total</th>
                   <th className="px-5 py-3">Harvest</th>
-                  <th className="px-5 py-3">Order</th>
+                  <th className="px-5 py-3">Progress</th>
                   <th className="px-5 py-3">Payment</th>
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -124,14 +148,63 @@ export default function UserOrdersPage() {
                       {formatBDT(order.totalAmount)}
                     </td>
                     <td className="px-5 py-3.5 text-muted">{formatDate(order.harvestDate)}</td>
-                    <td className="px-5 py-3.5">
-                      <StatusBadge status={order.status} />
+                    <td className="whitespace-nowrap px-5 py-3.5">
+                      {order.status === "confirmed" ||
+                      order.status === "dispatched" ||
+                      order.status === "delivered" ? (
+                        (() => {
+                          const step =
+                            order.status === "delivered"
+                              ? 3
+                              : order.status === "dispatched"
+                                ? 2
+                                : 1;
+                          const fillColor =
+                            step === 3
+                              ? "bg-emerald-500"
+                              : step === 2
+                                ? "bg-sky-500"
+                                : "bg-orange-500";
+                          return (
+                            <div className="min-w-[140px] space-y-1.5">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold capitalize text-foreground">
+                                  {order.status}
+                                </span>
+                                <span className="tabular-nums text-muted">{step}/3</span>
+                              </div>
+                              <div className="grid grid-cols-3 gap-1">
+                                {[1, 2, 3].map((n) => (
+                                  <span
+                                    key={n}
+                                    className={`h-1.5 rounded-full ${
+                                      n <= step ? fillColor : "bg-surface-muted"
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <StatusBadge status={order.status} />
+                      )}
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={order.paymentStatus} />
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">
+                        {order.status === "pending" && order.paymentStatus === "unpaid" && (
+                          <button
+                            type="button"
+                            disabled={payingId === order._id}
+                            onClick={() => handlePayAgain(order)}
+                            className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-[#0f172a] transition-colors hover:bg-orange-400 disabled:opacity-60"
+                          >
+                            {payingId === order._id ? "Redirecting..." : "Pay Now"}
+                          </button>
+                        )}
                         {order.paymentStatus === "paid" && (
                           <button
                             type="button"
@@ -152,7 +225,7 @@ export default function UserOrdersPage() {
                               setReviewOrder(order);
                               setRating(5);
                             }}
-                            className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-400"
+                            className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:bg-orange-400"
                           >
                             <Star className="h-3.5 w-3.5" />
                             Rate

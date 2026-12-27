@@ -75,9 +75,6 @@ export default function AboutPage() {
         {/* Deep Slate Navy CTA Banner */}
         <section className="flex flex-col items-start justify-between gap-8 rounded-3xl bg-[#0f172a] p-10 text-white shadow-[0_10px_30px_rgba(15,23,42,0.12)] md:p-14 lg:flex-row lg:items-center">
           <div className="max-w-xl space-y-3">
-            <span className="inline-flex items-center rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky-400">
-              Season 2026 Live
-            </span>
             <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
               Ready to claim your next harvest box?
             </h2>
@@ -89,7 +86,7 @@ export default function AboutPage() {
           <div className="flex shrink-0 flex-wrap items-center gap-4">
             <Link
               href="/batches"
-              className="rounded-full bg-orange-500 px-7 py-3.5 text-sm font-bold text-white transition-colors hover:bg-orange-400"
+              className="rounded-full bg-orange-500 px-7 py-3.5 text-sm font-bold text-[#0f172a] transition-colors hover:bg-orange-400"
             >
               Browse Batches →
             </Link>

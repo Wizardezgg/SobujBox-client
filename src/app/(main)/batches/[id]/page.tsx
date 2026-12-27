@@ -350,13 +350,20 @@ export default function BatchDetailsPage() {
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-foreground">Phone Number</label>
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="017XX-XXXXXX"
-                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-sky-500 focus:outline-none"
-                      />
+                      <div className="mt-1 flex overflow-hidden rounded-xl border border-border bg-background focus-within:border-sky-500">
+                        <span className="flex shrink-0 items-center border-r border-border bg-surface-muted px-2.5 text-sm font-semibold text-muted">
+                          +88
+                        </span>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={11}
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
+                          placeholder="01712345678"
+                          className="w-full bg-transparent px-3 py-2 text-sm text-foreground focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
 

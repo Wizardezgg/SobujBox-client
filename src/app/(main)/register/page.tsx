@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { Check, Eye, EyeOff, X } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/common/Logo";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPass, setShowPass] = React.useState(false);
   const [phone, setPhone] = React.useState("");
   const [district, setDistrict] = React.useState<string>("Dhaka");
   const [role, setRole] = React.useState<"user" | "operator">("user");
@@ -182,13 +183,20 @@ export default function RegisterPage() {
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-foreground">Phone</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+880 17XX-XXXXXX"
-                  className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
-                />
+                <div className="flex overflow-hidden rounded-xl border border-border bg-surface-muted focus-within:ring-2 focus-within:ring-sky-500">
+                  <span className="flex shrink-0 items-center border-r border-border bg-surface px-3 text-sm font-semibold text-muted">
+                    +88
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={11}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
+                    placeholder="01712345678"
+                    className="w-full bg-transparent px-3 py-2.5 text-sm text-foreground focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
 
@@ -221,13 +229,23 @@ export default function RegisterPage() {
 
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-foreground">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
-              />
+              <div className="relative">
+                <input
+                  type={showPass ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  className="w-full rounded-xl border border-border bg-surface-muted py-2.5 pl-4 pr-11 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  aria-label="Toggle password visibility"
+                  className="absolute inset-y-0 right-3.5 flex items-center text-muted hover:text-foreground"
+                >
+                  {showPass ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                </button>
+              </div>
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {[
                   { ok: rules.length, label: "6+ chars" },

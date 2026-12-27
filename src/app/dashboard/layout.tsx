@@ -10,6 +10,8 @@ import {
   LogOut,
   Menu,
   PackagePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
   ReceiptText,
   ShoppingBag,
   Sprout,
@@ -21,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { Logo } from "@/components/common/Logo";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { FloatingOrderButton } from "@/components/common/FloatingOrderButton";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -60,6 +63,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const { user, loading, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(false);
+
+  // Auto-collapse sidebar rail on medium laptop widths (1024-1279px) so content stays roomy.
+  React.useEffect(() => {
+    const syncSidebar = () => {
+      if (window.innerWidth >= 1024 && window.innerWidth < 1280) {
+        setCollapsed(true);
+      } else if (window.innerWidth >= 1280) {
+        setCollapsed(false);
+      }
+    };
+    syncSidebar();
+    window.addEventListener("resize", syncSidebar);
+    return () => window.removeEventListener("resize", syncSidebar);
+  }, []);
 
   React.useEffect(() => {
     if (!loading && !user) {
@@ -92,16 +110,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         />
       )}
 
-      {/* Fixed Crisp White Left Sidebar */}
+      {/* Responsive Left Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col justify-between border-r border-border bg-surface p-5 transition-transform duration-200 lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex flex-col justify-between overflow-y-auto border-r border-border bg-surface transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0",
+          collapsed ? "w-64 p-5 lg:w-[76px] lg:px-3 lg:py-5" : "w-64 p-5",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
         <div className="space-y-8">
-          <div className="flex items-center justify-between px-1">
-            <Logo />
+          <div className={cn("flex items-center px-1", collapsed ? "justify-between lg:justify-center" : "justify-between")}>
+            {!collapsed ? (
+              <Logo />
+            ) : (
+              <Link href="/" title="SobujBox" className="hidden lg:inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0f172a] text-sm font-extrabold text-white">
+                S
+              </Link>
+            )}
+            <div className="lg:hidden">{collapsed && <Logo />}</div>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -113,9 +139,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
 
           <div className="space-y-2">
-            <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted">
-              {ROLE_LABELS[user.role]} Menu
-            </p>
+            {!collapsed && (
+              <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted">
+                {ROLE_LABELS[user.role]} Menu
+              </p>
+            )}
             <nav className="space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -128,16 +156,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <Link
                     key={item.href}
                     href={item.href}
+                    title={item.label}
                     onClick={() => setSidebarOpen(false)}
                     className={cn(
                       "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors",
+                      collapsed && "lg:justify-center lg:px-2",
                       active
                         ? "bg-[#0f172a] text-white dark:bg-sky-500 dark:text-[#082f49]"
                         : "text-muted hover:bg-surface-muted hover:text-foreground"
                     )}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    {item.label}
+                    <span className={cn(collapsed && "lg:hidden")}>{item.label}</span>
                   </Link>
                 );
               })}
@@ -148,25 +178,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="space-y-1 border-t border-border pt-5">
           <Link
             href="/"
-            className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            title="Back to Home"
+            className={cn(
+              "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-foreground",
+              collapsed && "lg:justify-center lg:px-2"
+            )}
           >
-            <Home className="h-4 w-4" />
-            Back to Home
+            <Home className="h-4 w-4 shrink-0" />
+            <span className={cn(collapsed && "lg:hidden")}>Back to Home</span>
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-500/10 dark:text-rose-400"
+            title="Logout"
+            className={cn(
+              "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-500/10 dark:text-rose-400",
+              collapsed && "lg:justify-center lg:px-2"
+            )}
           >
-            <LogOut className="h-4 w-4" />
-            Logout
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span className={cn(collapsed && "lg:hidden")}>Logout</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-surface/95 px-4 backdrop-blur-md sm:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur-md sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -176,7 +214,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="font-display text-base font-bold text-foreground">
+            <button
+              type="button"
+              onClick={() => setCollapsed((v) => !v)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-muted text-foreground transition-colors hover:border-sky-500 lg:inline-flex"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+            <span className="truncate font-display text-sm font-bold text-foreground sm:text-base">
               {ROLE_LABELS[user.role]} Workspace
             </span>
           </div>
@@ -191,6 +242,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <img
                   src={user.image}
                   alt={user.name}
+                  referrerPolicy="no-referrer"
                   className="h-7 w-7 rounded-full object-cover"
                 />
               ) : (
@@ -201,15 +253,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <span className="hidden max-w-[120px] truncate font-semibold text-foreground sm:inline">
                 {user.name}
               </span>
-              <span className="rounded-full bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+              <span className="hidden rounded-full bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 sm:inline-flex dark:text-sky-300">
                 {ROLE_LABELS[user.role]}
               </span>
             </Link>
           </div>
         </header>
 
-        <main className="flex-1 p-5 sm:p-8">{children}</main>
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
+      <FloatingOrderButton />
     </div>
   );
 }
