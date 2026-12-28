@@ -30,11 +30,13 @@ interface AuthContextValue {
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
-async function exchangeSessionForJwt(): Promise<string | null> {
+async function exchangeSessionForJwt(sessionToken?: string): Promise<string | null> {
   try {
     const res = await fetch(`${API_BASE_URL}/api/jwt`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       credentials: "include",
+      body: JSON.stringify(sessionToken ? { sessionToken } : {}),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { token?: string };
@@ -105,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
           message?: string;
           error?: { message?: string };
         };
@@ -116,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           };
         }
 
-        const token = await exchangeSessionForJwt();
+        const token = await exchangeSessionForJwt(data.token);
         if (!token) {
           return { ok: false, error: "Could not initialize session token." };
         }
@@ -165,6 +168,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
           message?: string;
           error?: { message?: string };
         };
@@ -176,7 +180,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           };
         }
 
-        const token = await exchangeSessionForJwt();
+        const token = await exchangeSessionForJwt(data.token);
         if (!token) {
           return { ok: false, error: "Account created, please log in." };
         }
